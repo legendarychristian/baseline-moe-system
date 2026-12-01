@@ -35,6 +35,9 @@ CONFIGS = [
     ("#5", "gpu8 + host-overhead fixes", "top-8", R / "final_gpu8opt_top8_nn_c128_t64_v1", "on"),
     ("#6", "gpu8 + host fixes + pinned experts", "none", R / "final_gpu8pin_top8_nn_c128_t64_v1", "off"),
     ("#6", "gpu8 + host fixes + pinned experts", "top-8", R / "final_gpu8pin_top8_nn_c128_t64_v1", "on"),
+    ("#8a", "#6 + one index upload per layer", "none", R / "final_gpu8idx_nn_c128_t64_v2", "off"),
+    ("#8b", "#8a + uncached decode experts on CPU (34% of misses to GPU)", "none",
+     R / "final_misscpu_s0.34_nn_c128_t64_v2", "off"),
 ]
 REFERENCE = ("#1", "none")  # speedups are relative to the original system without prefetch
 
@@ -76,6 +79,7 @@ def speed_rows(n):
             "ttft_s": mean(runs, "ttft_ms", 1 / 1000), "decode_tok_s": mean(runs, "decode_tokens_per_s"),
             "total_s": mean(runs, "elapsed_s"),
             "staging_s": mean(runs, "staging_ms", 1 / 1000) if source != "baseline" else 0.0,
+            "cpu_expert_runs": mean(runs, "cpu_exec") if source != "baseline" else 0.0,
             "expert_loads": mean(runs, "demand_loads") if source == "baseline" else (
                 round(mean(runs, "demand_loads") + mean(runs, "prefetch_loads"), 1) if runs else None),
             "run_dir": "baseline-moe-system/" + str(BASELINE) if source == "baseline"

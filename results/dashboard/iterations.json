@@ -51,10 +51,24 @@
   },
   {
    "iteration": "#7",
-   "change": "Planned: start all of a layer's expert loads up front so transfers overlap compute",
-   "axis": "G. Overlap",
-   "cache_decisions": "Slightly (in-flight experts protected from eviction); separate ablation",
+   "change": "Prefetch ordering + guard: enqueue prefetches after the layer's demand loads; skip a prefetch whose victim has a higher MRS score. No speedup (10-prompt screen): decode is PCIe-bound, leaving ~1 ms per layer to overlap",
+   "axis": "E. Prefetch coverage / G. Overlap",
+   "cache_decisions": "Deferral: no (checked). Guard: yes, prefetch on only",
+   "code": "cache.py, executor.py, --defer-prefetch, --prefetch-guard"
+  },
+  {
+   "iteration": "#8a",
+   "change": "One non-blocking index upload per layer instead of a blocking upload per expert group (the host had waited for the GPU between experts)",
+   "axis": "B. Executor overhead",
+   "cache_decisions": "No (checked on GPU before the run)",
    "code": "executor.py"
+  },
+  {
+   "iteration": "#8b",
+   "change": "misscpu: in decode, uncached experts run on the CPU in bf16 (0.22 ms vs 0.47 ms to copy); the top 34% of misses by MRS score are still loaded and cached. Teacher-forced top-1 agreement 99.1%; all flips at exact bf16 ties",
+   "axis": "A. Placement / D. Transfer path",
+   "cache_decisions": "Yes, intended (fewer loads)",
+   "code": "scheduler.py, executor.py, MOE_SCHEDULER=misscpu"
   }
  ]
 }
