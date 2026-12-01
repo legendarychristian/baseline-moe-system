@@ -13,11 +13,9 @@ from contextlib import nullcontext
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from transformers import AutoModelForCausalLM, AutoTokenizer
-
+from config import load_model, load_tokenizer
 from expert_cache import ExpertCache, LRUPolicy
 
-MODEL_ID = "allenai/OLMoE-1B-7B-0924"
 PROMPT = "The capital of France is"
 NEW_TOKENS = 20
 SLOT_COUNTS = [0, 8, 16, 32, 64]  # experts cached per layer, out of 64
@@ -39,17 +37,31 @@ class OffloadedExperts(nn.Module):
     def set_cache(self, num_slots, policy_cls=LRUPolicy):
         """(Re)build the cache with num_slots GPU slots. Starts empty (cold)."""
         self.gate_up_slots = self.down_slots = None  # release old buffers
-        self.hits = self.misses = self.bytes_moved = 0
+        self.num_slots, self.policy_cls = num_slots, policy_cls
+        self.reset_cache()
         if num_slots == 0:
-            self.cache = None
             return
-        self.cache = ExpertCache(num_slots, policy_cls())
         # Allocated once. Loading an expert copies into a slot; it never
         # allocates, so memory use is fixed for the whole run.
         self.gate_up_slots = torch.empty((num_slots, *self.gate_up_cpu.shape[1:]),
                                          dtype=self.gate_up_cpu.dtype, device="cuda")
         self.down_slots = torch.empty((num_slots, *self.down_cpu.shape[1:]),
                                       dtype=self.down_cpu.dtype, device="cuda")
+
+    def reset_cache(self):
+        """Empty the cache and zero the counters, keeping the GPU slot buffers.
+
+        Slots are simply forgotten (their stale contents are overwritten on the
+        next miss), so this is a cold start without reallocating GPU memory.
+        """
+        self.hits = self.misses = self.bytes_moved = 0
+        # accesses = (token, top-k rank) pairs routed to an expert. hits/misses above
+        # count one lookup per expert per forward pass (tokens are grouped by expert).
+        self.accesses = 0
+        self.cache = ExpertCache(self.num_slots, self.policy_cls()) if self.num_slots else None
+
+    def evictions(self):
+        return self.cache.evictions if self.cache else 0
 
     def _timed(self):
         return self.timer.transfer() if self.timer else nullcontext()
@@ -106,6 +118,7 @@ class OffloadedExperts(nn.Module):
                 continue
             gate_up_w, down_w = self.fetch(e)
             top_k_pos, token_idx = torch.where(expert_mask[e])
+            self.accesses += token_idx.numel()
             current_state = hidden_states[token_idx]
             gate, up = F.linear(current_state, gate_up_w).chunk(2, dim=-1)
             current_hidden_states = self.act_fn(gate) * up
@@ -126,9 +139,8 @@ def generate(model, tok):
 
 
 def main():
-    tok = AutoTokenizer.from_pretrained(MODEL_ID)
-    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=torch.bfloat16, device_map="cuda")
-    model.eval()
+    tok = load_tokenizer()
+    model = load_model()
 
     generate(model, tok)  # warm-up
     ref_out, ref_time = generate(model, tok)

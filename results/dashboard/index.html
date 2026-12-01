@@ -1,0 +1,338 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .ol { display: flex; flex-direction: column; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); color: var(--color-fg); }
+  .ol h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .ol h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .ol p { margin: 0; max-width: 70ch; line-height: 1.5; }
+  .ol-lede { font-size: var(--cds-font-size-body); }
+  .ol-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ol-section { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .ol-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+  .ol-num { font-variant-numeric: tabular-nums; }
+
+  .ol-table-wrap { overflow-x: auto; min-width: 0; }
+  .ol-table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .ol-table th, .ol-table td { text-align: left; padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; }
+  .ol-table th { color: var(--color-fg-muted); font-weight: var(--cds-font-weight-medium); white-space: nowrap; }
+  .ol-table td.ol-r, .ol-table th.ol-r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ol-table tr.ol-ref td { font-weight: var(--cds-font-weight-medium); }
+
+  .ol-chip { display: inline-block; padding: 0 var(--cds-pad-xs); border-radius: var(--cds-radius); border: 1px solid currentColor; white-space: nowrap; }
+  .ol-chip.ok { color: var(--color-ok); }
+  .ol-chip.warn { color: var(--color-warn); }
+  .ol-chip.muted { color: var(--color-fg-muted); }
+
+  .ol-bars { position: relative; display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-height: 12rem; }
+  .ol-bar-row { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr); gap: var(--cds-gap-sm); align-items: center; }
+  .ol-bar-label { font-size: var(--cds-font-size-caption); line-height: 1.3; min-width: 0; }
+  .ol-track { position: relative; height: 1.4rem; min-width: 0; }
+  .ol-bar { position: absolute; inset: 0 auto 0 0; border-radius: 2px; }
+  .ol-bar.partial { opacity: 0.55; }
+  .ol-bar-value { position: absolute; top: 50%; transform: translateY(-50%); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: var(--cds-pad-xs); }
+  .ol-refline { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 0; border-left: 1px dashed var(--cds-chart-reference); }
+  .ol-tip { position: absolute; z-index: 2; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); max-width: 18rem; }
+  .ol-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .ol-swatch { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-right: 0.35rem; vertical-align: -0.05rem; }
+  .ol-stack { display: flex; height: 1.4rem; border-radius: 2px; overflow: hidden; }
+  .ol-stack-detail { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .ol-error { color: var(--color-bad); font-size: var(--cds-font-size-caption); }
+  .ol details summary { cursor: pointer; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .ol details ul { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2rem; font-size: var(--cds-font-size-caption); line-height: 1.6; max-width: 80ch; }
+  @media (max-width: 560px) {
+    .ol-bar-row { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+  }
+</style>
+
+<div class="ol">
+  <header class="ol-section" id="overview">
+    <h1>MoE Offloading Optimization Log</h1>
+    <p class="ol-lede" data-draw="takeaway">—</p>
+    <p class="ol-muted">OLMoE-1B-7B-0924-Instruct on an RTX 3090. Same 100 prompts, 64 generated tokens, cold cache per prompt, 128 experts of GPU cache in every configuration. Times are means per prompt from un-instrumented timing runs.</p>
+  </header>
+
+  <section class="ol-section" id="speed">
+    <h2>End-to-end speed per configuration</h2>
+    <p class="ol-muted">Speedup compares total time per prompt with the original study system without prefetch (#1). "vs baseline" above 1.00× means faster than the LRU baseline.</p>
+    <div class="ol-card ol-table-wrap">
+      <table class="ol-table" data-source="speed" data-row-key="iteration,prefetch">
+        <thead>
+          <tr>
+            <th data-field="iteration">#</th>
+            <th data-field="configuration">Configuration</th>
+            <th data-field="prefetch">Prefetch</th>
+            <th data-field="status">Status</th>
+            <th class="ol-r" data-field="ttft_s">TTFT (s)</th>
+            <th class="ol-r" data-field="decode_tok_s">Decode (tok/s)</th>
+            <th class="ol-r" data-field="total_s">Total per prompt (s)</th>
+            <th class="ol-r" data-field="speedup_vs_original">Speedup vs #1</th>
+            <th class="ol-r" data-field="speed_vs_baseline">vs baseline</th>
+          </tr>
+        </thead>
+        <tbody data-draw="speed-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ol-section" id="total-chart">
+    <h2>Total time per prompt</h2>
+    <p class="ol-muted">Dashed line: the baseline. Faded bars are runs still in progress, measured on fewer prompts.</p>
+    <div class="ol-card">
+      <div class="ol-bars dash-skeleton" data-draw="total-bars" data-source="speed"></div>
+    </div>
+  </section>
+
+  <section class="ol-section" id="breakdown">
+    <h2>Where the time goes</h2>
+    <p class="ol-muted">From the profiled runs, which add instrumentation, so totals run higher than the timing runs above. "Waiting on expert loads" is time the GPU stalls on an expert copy.</p>
+    <div class="ol-card ol-section">
+      <div class="ol-legend" data-draw="breakdown-legend"></div>
+      <div class="ol-section dash-skeleton" data-draw="breakdown-bars" data-source="breakdown" style="min-height: 9rem"></div>
+    </div>
+  </section>
+
+  <section class="ol-section" id="iterations">
+    <h2>Iterations</h2>
+    <p class="ol-muted">Efficiency changes must leave cache decisions untouched: with prefetch off, hits, misses, evictions and tokens have to equal the previous run exactly (tests/verify_mrs_unchanged.py).</p>
+    <div class="ol-card ol-table-wrap">
+      <table class="ol-table" data-source="iterations" data-row-key="iteration">
+        <thead>
+          <tr>
+            <th data-field="iteration">#</th>
+            <th data-field="change">Change</th>
+            <th data-field="axis">Axis</th>
+            <th data-field="cache_decisions">Changes cache decisions?</th>
+            <th data-field="code">Code</th>
+          </tr>
+        </thead>
+        <tbody data-draw="iteration-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ol-section" id="axes">
+    <h2>Axes of improvement</h2>
+    <div class="ol-card ol-table-wrap">
+      <table class="ol-table" data-source="axes" data-row-key="axis">
+        <thead>
+          <tr>
+            <th data-field="axis">Axis</th>
+            <th data-field="question">Question it answers</th>
+            <th data-field="metric">Main metric</th>
+          </tr>
+        </thead>
+        <tbody data-draw="axis-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="setup">
+    <summary>Setup and definitions</summary>
+    <ul>
+      <li>Workload: first 100 prompts of robust_eval_200_v1.jsonl, 64 generated tokens each, one unrecorded warmup per configuration.</li>
+      <li>Study system: one shared MRS cache of 128 experts (alpha 0.5), nearest-neighbour expert-map predictor (history_200.pt, confidence threshold 0.98).</li>
+      <li>Baseline: 16 per-layer LRU caches of 8 slots (128 experts), every expert on the GPU, no prefetch. It replays the study's generated tokens so both do identical work.</li>
+      <li>TTFT: time to the first generated token (prefill). Decode: tokens per second after the first. Total per prompt: wall-clock time for all 64 tokens.</li>
+      <li>gpu6: ranks 6 and 7 of each token's 8 experts run on the CPU. gpu8: all 8 run on the GPU.</li>
+      <li>Profiling adds about 2.7 s per prompt, so speed comes from un-instrumented timing runs and the breakdown from profiled runs.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  window.olFmt = {
+    s: (v) => (v == null ? '—' : d3.format('.2f')(v)),
+    x: (v) => (v == null ? '—' : d3.format('.2f')(v) + '×'),
+    tok: (v) => (v == null ? '—' : d3.format('.1f')(v)),
+    prefetch: (p) => (p === 'none' ? 'no prefetch' : p + ' prefetch'),
+  };
+  window.olStatusClass = (s) => (s === 'complete' ? 'ok' : s.startsWith('in progress') ? 'warn' : 'muted');
+  window.olFailed = (el, what) => {
+    const p = document.createElement('p');
+    p.className = 'ol-error';
+    p.textContent = what + " didn't load.";
+    el.replaceChildren(p);
+  };
+  window.olSkeleton = (el, on) => el.classList.toggle('dash-skeleton', on);
+</script>
+
+<script>
+  dash.draw('takeaway', (el) => {
+    const d = dash.data('speed');
+    if (d.status !== 'ok') { el.textContent = '—'; return; }
+    const rows = d.data.filter((r) => r.total_s != null);
+    const base = rows.find((r) => r.iteration === '#0');
+    const study = rows.filter((r) => r.iteration !== '#0');
+    if (!base || !study.length) { el.textContent = '—'; return; }
+    const best = study.reduce((a, b) => (b.total_s < a.total_s ? b : a));
+    const where = 'iteration=' + encodeURIComponent(best.iteration) + '&prefetch=' + encodeURIComponent(best.prefetch);
+    const mk = (field, text) => {
+      const b = document.createElement('b');
+      b.className = 'ol-num';
+      b.dataset.source = 'speed';
+      b.dataset.field = field;
+      b.dataset.where = where;
+      b.textContent = text;
+      return b;
+    };
+    const faster = best.speed_vs_baseline >= 1;
+    el.replaceChildren(
+      'Fastest study configuration so far: ' + best.iteration + ' ' + best.configuration + ', ' + olFmt.prefetch(best.prefetch) + ', at ',
+      mk('total_s', olFmt.s(best.total_s)), ' s per prompt. That is ',
+      mk('speedup_vs_original', olFmt.x(best.speedup_vs_original)), ' the speed of the original system and ',
+      mk('speed_vs_baseline', olFmt.x(best.speed_vs_baseline)),
+      faster ? ' the baseline’s speed, so it now beats the LRU baseline.' : ' the baseline’s speed, so the LRU baseline is still faster.',
+      best.status === 'complete' ? '' : ' (' + best.status + ', not yet on all prompts.)'
+    );
+  });
+
+  dash.draw('speed-rows', (tbody) => {
+    const d = dash.data('speed');
+    if (d.status === 'error') { tbody.replaceChildren(); const tr = tbody.insertRow(); const td = tr.insertCell(); td.colSpan = 9; td.className = 'ol-error'; td.textContent = "Speed results didn't load."; return; }
+    if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+    tbody.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = encodeURIComponent(r.iteration) + ',' + encodeURIComponent(r.prefetch);
+      if (r.iteration === '#1' && r.prefetch === 'none') tr.className = 'ol-ref';
+      const cell = (text, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; return td; };
+      const chip = document.createElement('span');
+      chip.className = 'ol-chip ' + olStatusClass(r.status);
+      chip.textContent = r.status;
+      const st = document.createElement('td');
+      st.append(chip);
+      tr.append(
+        cell(r.iteration), cell(r.configuration), cell(r.prefetch), st,
+        cell(olFmt.s(r.ttft_s), 'ol-r'), cell(olFmt.tok(r.decode_tok_s), 'ol-r'), cell(olFmt.s(r.total_s), 'ol-r'),
+        cell(olFmt.x(r.speedup_vs_original), 'ol-r'), cell(r.iteration === '#0' ? '—' : olFmt.x(r.speed_vs_baseline), 'ol-r')
+      );
+      return tr;
+    }));
+  });
+
+  dash.draw('total-bars', (el) => {
+    const d = dash.data('speed');
+    if (d.status === 'error') { olSkeleton(el, false); olFailed(el, 'Speed results'); return; }
+    if (d.status !== 'ok') return;
+    olSkeleton(el, false);
+    const rows = d.data.filter((r) => r.total_s != null);
+    const base = rows.find((r) => r.iteration === '#0');
+    const max = d3.max(rows, (r) => r.total_s) * 1.12;
+    const tip = document.createElement('div');
+    tip.className = 'ol-tip';
+    tip.hidden = true;
+    const out = rows.map((r) => {
+      const row = document.createElement('div');
+      row.className = 'ol-bar-row';
+      const label = document.createElement('div');
+      label.className = 'ol-bar-label';
+      label.textContent = r.iteration + ' ' + r.configuration + ', ' + olFmt.prefetch(r.prefetch) + (r.status === 'complete' ? '' : ' (' + r.status + ')');
+      const track = document.createElement('div');
+      track.className = 'ol-track';
+      const bar = document.createElement('div');
+      bar.className = 'ol-bar' + (r.status === 'complete' ? '' : ' partial');
+      bar.style.width = (100 * r.total_s / max) + '%';
+      bar.style.background = r.iteration === '#0' ? 'var(--cds-chart-muted)' : dash.colors[0];
+      const value = document.createElement('span');
+      value.className = 'ol-bar-value';
+      value.style.left = (100 * r.total_s / max) + '%';
+      value.dataset.source = 'speed';
+      value.dataset.field = 'total_s';
+      value.dataset.where = 'iteration=' + encodeURIComponent(r.iteration) + '&prefetch=' + encodeURIComponent(r.prefetch);
+      value.textContent = olFmt.s(r.total_s) + ' s';
+      track.append(bar, value);
+      if (base) {
+        const ref = document.createElement('div');
+        ref.className = 'ol-refline';
+        ref.style.left = (100 * base.total_s / max) + '%';
+        track.append(ref);
+      }
+      const show = (ev) => {
+        tip.replaceChildren();
+        const t = document.createElement('div');
+        t.style.fontWeight = 'var(--cds-font-weight-medium)';
+        t.textContent = label.textContent;
+        const v = document.createElement('div');
+        v.textContent = 'Total ' + olFmt.s(r.total_s) + ' s · TTFT ' + olFmt.s(r.ttft_s) + ' s · decode ' + olFmt.tok(r.decode_tok_s) + ' tok/s · ' + r.prompts + ' prompts';
+        tip.append(t, v);
+        tip.hidden = false;
+        const box = el.getBoundingClientRect();
+        const x = Math.min(ev.clientX - box.left + 12, box.width - tip.offsetWidth - 4);
+        tip.style.left = Math.max(0, x) + 'px';
+        tip.style.top = (ev.clientY - box.top + 12) + 'px';
+      };
+      track.addEventListener('pointermove', show);
+      track.addEventListener('pointerleave', () => { tip.hidden = true; });
+      row.append(label, track);
+      return row;
+    });
+    el.replaceChildren(...out, tip);
+  });
+
+  window.olComponents = ['CPU expert math', 'Staging copies', 'Waiting on expert loads', 'Predictor lookup', 'Everything else'];
+  window.olComponentColor = (c) => (c === 'Everything else' ? 'var(--cds-chart-muted)' : dash.colors[olComponents.indexOf(c) % dash.colors.length]);
+
+  dash.draw('breakdown-legend', (el) => {
+    el.replaceChildren(...olComponents.map((c) => {
+      const s = document.createElement('span');
+      const sw = document.createElement('span');
+      sw.className = 'ol-swatch';
+      sw.style.background = olComponentColor(c);
+      s.append(sw, c);
+      return s;
+    }));
+  });
+
+  dash.draw('breakdown-bars', (el) => {
+    const d = dash.data('breakdown');
+    if (d.status === 'error') { olSkeleton(el, false); olFailed(el, 'The time breakdown'); return; }
+    if (d.status !== 'ok') return;
+    olSkeleton(el, false);
+    const groups = d3.groups(d.data, (r) => r.configuration);
+    const totals = groups.map(([, rs]) => d3.sum(rs, (r) => r.seconds));
+    const max = d3.max(totals);
+    el.replaceChildren(...groups.map(([config, rs], i) => {
+      const wrap = document.createElement('div');
+      wrap.style.display = 'flex';
+      wrap.style.flexDirection = 'column';
+      wrap.style.gap = '0.3rem';
+      const head = document.createElement('div');
+      head.className = 'ol-bar-label';
+      head.textContent = config + ', ' + olFmt.s(totals[i]) + ' s total';
+      const stack = document.createElement('div');
+      stack.className = 'ol-stack';
+      stack.style.width = (100 * totals[i] / max) + '%';
+      stack.setAttribute('role', 'img');
+      stack.setAttribute('aria-label', config + ': ' + rs.map((r) => r.component + ' ' + olFmt.s(r.seconds) + ' s').join(', '));
+      const detail = document.createElement('div');
+      detail.className = 'ol-stack-detail';
+      rs.filter((r) => r.seconds > 0).forEach((r, j) => {
+        const seg = document.createElement('div');
+        seg.style.width = (100 * r.seconds / totals[i]) + '%';
+        seg.style.background = olComponentColor(r.component);
+        stack.append(seg);
+        if (j) detail.append(' · ');
+        const v = document.createElement('span');
+        v.dataset.source = 'breakdown';
+        v.dataset.field = 'seconds';
+        v.dataset.where = 'configuration=' + encodeURIComponent(r.configuration) + '&component=' + encodeURIComponent(r.component);
+        v.textContent = olFmt.s(r.seconds);
+        detail.append(r.component + ' ', v, ' s');
+      });
+      wrap.append(head, stack, detail);
+      return wrap;
+    }));
+  });
+
+  const simpleTable = (name, source, cols) => dash.draw(name, (tbody) => {
+    const d = dash.data(source);
+    if (d.status === 'error') { tbody.replaceChildren(); const td = tbody.insertRow().insertCell(); td.colSpan = cols.length; td.className = 'ol-error'; td.textContent = "This table didn't load."; return; }
+    if (d.status !== 'ok') { tbody.replaceChildren(); return; }
+    tbody.replaceChildren(...d.data.map((r) => {
+      const tr = document.createElement('tr');
+      cols.forEach((c) => { const td = tr.insertCell(); td.textContent = r[c] ?? ''; });
+      return tr;
+    }));
+  });
+  simpleTable('iteration-rows', 'iterations', ['iteration', 'change', 'axis', 'cache_decisions', 'code']);
+  simpleTable('axis-rows', 'axes', ['axis', 'question', 'metric']);
+</script>

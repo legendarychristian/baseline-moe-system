@@ -20,11 +20,10 @@ import os
 
 import torch
 import transformers
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from config import MODEL_ID, load_model, load_tokenizer
 from offload import OffloadedExperts
 
-MODEL_ID = "allenai/OLMoE-1B-7B-0924"
 WORKLOAD = "prompts.json"
 REFERENCE = "reference_tokens.json"
 
@@ -103,7 +102,13 @@ def make_reference(model, tok, workload, blocked):
 
 def load_reference(path=REFERENCE):
     with open(path) as f:
-        return json.load(f)
+        reference = json.load(f)
+    if reference.get("model_id") != MODEL_ID:
+        raise RuntimeError(
+            f"{path} was generated with {reference.get('model_id')}, but the baseline now runs "
+            f"{MODEL_ID}. Move it aside and rerun bench.py to regenerate it."
+        )
+    return reference
 
 
 def check_agreement(model, reference, blocked, label):
@@ -122,9 +127,8 @@ def check_agreement(model, reference, blocked, label):
 
 def main():
     workload = load_workload()
-    tok = AutoTokenizer.from_pretrained(MODEL_ID)
-    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=torch.bfloat16, device_map="cuda")
-    model.eval()
+    tok = load_tokenizer()
+    model = load_model()
     blocked = eos_ids(model)
 
     if os.path.exists(REFERENCE):

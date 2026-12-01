@@ -20,9 +20,9 @@ import time
 from dataclasses import asdict, dataclass
 
 import torch
-from transformers import AutoModelForCausalLM
 
-from bench import MODEL_ID, eos_ids, load_reference, replay
+from bench import eos_ids, load_reference, replay
+from config import load_model
 from measure import TransferTimer, now
 from offload import OffloadedExperts
 
@@ -151,8 +151,7 @@ def print_row(r):
 
 def main():
     reference = load_reference()
-    model = AutoModelForCausalLM.from_pretrained(MODEL_ID, dtype=torch.bfloat16, device_map="cuda")
-    model.eval()
+    model = load_model()
     blocked = eos_ids(model)
     timer = TransferTimer()
 

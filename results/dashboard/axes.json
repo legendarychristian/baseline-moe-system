@@ -1,0 +1,39 @@
+{
+ "rows": [
+  {
+   "axis": "A. Placement",
+   "question": "Where does expert math run, CPU or GPU?",
+   "metric": "Total time, TTFT"
+  },
+  {
+   "axis": "B. Executor overhead",
+   "question": "How much Python and kernel-launch work per (token, expert)?",
+   "metric": "TTFT (prefill-heavy)"
+  },
+  {
+   "axis": "C. Host control overhead",
+   "question": "How many syncs and how much Python work in the router hook, MRS update and predictor?",
+   "metric": "Decode tok/s, prefetch cost"
+  },
+  {
+   "axis": "D. Transfer path",
+   "question": "How do expert bytes get from CPU RAM to the GPU?",
+   "metric": "Staging time, total time"
+  },
+  {
+   "axis": "E. Prefetch coverage",
+   "question": "How many expert loads are predicted and hidden?",
+   "metric": "Useful prefetches, prefetch on vs off"
+  },
+  {
+   "axis": "F. Cache efficiency (research axis)",
+   "question": "How many loads does the eviction policy cause?",
+   "metric": "Hit rate, expert loads, bytes moved"
+  },
+  {
+   "axis": "G. Overlap (planned)",
+   "question": "Do transfers run behind compute?",
+   "metric": "Exposed load wait"
+  }
+ ]
+}

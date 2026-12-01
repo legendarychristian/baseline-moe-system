@@ -1,17 +1,13 @@
 """Stage 1a: load OLMoE and look at its structure. No hooks, no offloading yet."""
 import torch
 import transformers
-from transformers import AutoModelForCausalLM, AutoTokenizer
- 
-MODEL_ID = "allenai/OLMoE-1B-7B-0924"
+
+from config import MODEL_ID, load_model, load_tokenizer
  
 print(f"torch {torch.__version__}, transformers {transformers.__version__}")
  
-tok = AutoTokenizer.from_pretrained(MODEL_ID)
-model = AutoModelForCausalLM.from_pretrained(
-    MODEL_ID, torch_dtype=torch.bfloat16, device_map="cuda"
-)
-model.eval()
+tok = load_tokenizer()
+model = load_model()
  
 cfg = model.config
 print(f"layers={cfg.num_hidden_layers} experts={cfg.num_experts} "

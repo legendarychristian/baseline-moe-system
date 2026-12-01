@@ -183,3 +183,51 @@ The hit rate falls slowly at first, then quickly once the cache drops below 32 s
 **5. Prefill needs a different fix.** Each prompt starts with an empty cache, so prefill loads every expert for the first time, and no eviction policy can help. Improving prefill requires **prefetching** (loading experts before they're needed) or keeping the cache warm between prompts.
 
 **6. Removing all transfers still leaves a gap to the original model.** Our code tops out at 17.8 tok/s versus 30.2, because it computes experts one at a time in a loop, while the original uses one optimized operation (`grouped_mm`). This matters more for OLMoE than for larger models like Mixtral, because OLMoE's experts are small (12.6 MB vs. about 350 MB), so per-expert overhead is a bigger share of the cost. It also explains why transfers are at most 53% of time here, compared with the 85–95% that HOBBIT reports for Mixtral.
+---
+
+## Part 4: Evaluation against moe-directed-indepedent-study
+
+The baseline now runs the **same model as the study**, `allenai/OLMoE-1B-7B-0924-Instruct` (set once in `config.py`). The Part 3 numbers above were measured on the base model `OLMoE-1B-7B-0924` on an A10. `reference_tokens.json` is from that model too, so `bench.py`/`harness.py` refuse to use it. Move it aside and rerun `bench.py` to regenerate it.
+
+### What is matched
+
+| | Study (`benchmark_profiled.py`) | Baseline (`eval_vs_study.py`) |
+|---|---|---|
+| Model | OLMoE-1B-7B-0924-Instruct, bf16 | same |
+| Prompts | `robust_eval_200_v1.jsonl` (200) | the same 200, same `tokenizer(prompt)` call |
+| Generated tokens | 64, free-running greedy | the study's own 64 token ids, replayed (teacher forcing), so the work is identical |
+| GPU expert budget | 128 experts, one shared cache, MRS eviction, NN-predicted prefetch, gpu6 hybrid (2 of 8 experts on CPU) | 128 experts = 8 LRU slots × 16 layers, no prefetch, all experts on GPU |
+| Cache state | cold at every prompt | cold at every prompt |
+| Warmup | 1 per configuration | 1 per configuration |
+| Timing | CUDA sync + timestamp after each token | same |
+| Memory | allocator peaks reset per generation, RSS sampled every 10 ms | same |
+
+### Metrics
+
+The baseline writes the study's `profile_runs.csv` schema exactly. Columns that don't apply are 0 or blank (predictions, prefetch, CPU experts, `gpu_expert_ms`, `host_enqueue_ms`). A few baseline-only columns are appended (`decode_hit_rate`, `hit_rate_per_lookup`, `agreement`, ...). `compare.py` reports:
+
+- **Inference speed:** decode tok/s, end-to-end tok/s, TTFT, TPOT, total time
+- **Cache hit rate:** per (token, top-k expert) access, as the study counts it; also expert loads and evictions
+- **I/O overhead:** expert bytes moved, GPU copy time, exposed load stall, staging copies, activation transfers, and total I/O time as a share of generation time
+- **Memory usage:** GPU peak allocated (the fair comparison), GPU peak reserved, CPU RSS peak
+
+### How to run
+
+Use the study's virtualenv, which has the right torch/transformers:
+
+```bash
+PY=../moe-directed-indepedent-study/.venv/bin/python
+STUDY=../moe-directed-indepedent-study
+
+$PY eval_vs_study.py \
+    --study-csv $STUDY/results/final_gpu6_nn_c128_t64_profiled_v1/profile_runs.csv \
+    --manifest  $STUDY/data/prompts/robust_eval_200_v1.jsonl \
+    --output-dir results/vs_study_c128_t64          # resumable; ~15 min on an RTX 3090
+
+python3 compare.py \
+    --study    $STUDY/results/final_gpu6_nn_c128_t64_profiled_v1/profile_runs.csv \
+    --baseline results/vs_study_c128_t64/profile_runs.csv \
+    --out      results/vs_study_c128_t64             # writes comparison.md / comparison.csv
+```
+
+`--slots-per-layer 8 16 32` sweeps other baseline budgets into the same CSV. The default derives it from the study's cache size. `--limit N` runs a quick smoke test.

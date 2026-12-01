@@ -1,0 +1,29 @@
+{
+  "protocol": "baseline-vs-study-profiled-v1",
+  "model": "allenai/OLMoE-1B-7B-0924-Instruct",
+  "study_csv": "../moe-directed-indepedent-study/results/final_gpu6_nn_c128_t64_profiled_v1/profile_runs.csv",
+  "study_csv_sha256": "aac9b91945ca1e5d046322a65f68e4e1d8f4031898e9c51b418fd8d13b20d10c",
+  "manifest": "../moe-directed-indepedent-study/data/prompts/robust_eval_200_v1.jsonl",
+  "manifest_sha256": "4726b2d8f4b1e4ff6b8039ad51d2bf07f7317cb161a40da08096567fe5fbba32",
+  "source_sha256": {
+    "config.py": "b42d705809179c9ee0d7ef6240887227c9135639bd2251543ca16905bd2b72b6",
+    "eval_vs_study.py": "142a3bd8660977a45d8adb8760193b0ee781e3e838345118df186f38f347f6ac",
+    "expert_cache.py": "4e2b8b9c9589aa9c97975d980303626aa0ede129c87eb54cda95e6dde419b843",
+    "measure.py": "7738fc42909d8d45310ddc1f0b8373ddd0f333e233e5a13f99dc64ebe4bbb610",
+    "offload.py": "e9ad46e24f05dc9a10e8dd69d234da41f96819c4b35cd0939e5f0091da57a17e"
+  },
+  "prompts": 200,
+  "tokens": [
+    64
+  ],
+  "slots_per_layer": [
+    8
+  ],
+  "warmup_per_config": 1,
+  "environment": {
+    "python": "3.12.16",
+    "pytorch": "2.15.0+cu132",
+    "transformers": "5.23.0",
+    "gpu": "NVIDIA GeForce RTX 3090"
+  }
+}

@@ -1,0 +1,60 @@
+{
+ "rows": [
+  {
+   "iteration": "#0",
+   "change": "Baseline: 16 per-layer LRU caches x 8 slots, all experts on GPU, grouped by expert, no prefetch",
+   "axis": "-",
+   "cache_decisions": "-",
+   "code": "baseline-moe-system/offload.py, eval_vs_study.py"
+  },
+  {
+   "iteration": "#1",
+   "change": "Original study system: shared 128-expert MRS cache, gpu6 (ranks 6-7 on CPU), per-token loop, top-1 expert-map prefetch",
+   "axis": "-",
+   "cache_decisions": "-",
+   "code": "src/moe_hybrid (original executor.py)"
+  },
+  {
+   "iteration": "#2",
+   "change": "Grouped executor: one cache lookup and one matmul per (expert, device) per layer instead of per (token, expert)",
+   "axis": "B. Executor overhead",
+   "cache_decisions": "Same policy; prefill accesses happen in a different order. Hit rate still counted per (token, expert) access",
+   "code": "executor.py, cache.demand(accesses=)"
+  },
+  {
+   "iteration": "#3",
+   "change": "gpu8: all 8 routed experts on GPU, no CPU expert math or activation round trips",
+   "axis": "A. Placement",
+   "cache_decisions": "Yes, intended (more experts go through the cache)",
+   "code": "scheduler.py"
+  },
+  {
+   "iteration": "#4",
+   "change": "Host-overhead fixes: one GPU-to-CPU copy per layer instead of two, vectorized float64 MRS update, predictor search on GPU",
+   "axis": "C. Host control overhead",
+   "cache_decisions": "No. Bit-identical MRS priorities, 0/3000 victim changes, 0/3600 top-1 prediction changes; GPU check before the run",
+   "code": "runtime.py, cache.py, predictor.py"
+  },
+  {
+   "iteration": "#5",
+   "change": "Top-8 prefetch: prefetch the 8 highest experts of the nearest-neighbour expert map",
+   "axis": "E. Prefetch coverage",
+   "cache_decisions": "Yes, with prefetch on (intended)",
+   "code": "predictor.predict_topk, --prefetch-topk 8"
+  },
+  {
+   "iteration": "#6",
+   "change": "Pinned experts: pin CPU expert weights once and copy them to the GPU directly, no staging buffers",
+   "axis": "D. Transfer path",
+   "cache_decisions": "No (checked on GPU before the run)",
+   "code": "model.py, cache.py, --pin-experts"
+  },
+  {
+   "iteration": "#7",
+   "change": "Planned: start all of a layer's expert loads up front so transfers overlap compute",
+   "axis": "G. Overlap",
+   "cache_decisions": "Slightly (in-flight experts protected from eviction); separate ablation",
+   "code": "executor.py"
+  }
+ ]
+}
