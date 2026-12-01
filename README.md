@@ -1,6 +1,16 @@
 # MoE Expert Offloading Baseline
 
-This project runs a Mixture-of-Experts model (OLMoE-1B-7B) with its experts stored in CPU RAM instead of GPU memory, and measures how much that slows it down.
+This project runs a Mixture-of-Experts model (OLMoE-1B-7B-0924-Instruct) with its experts stored in CPU RAM instead of GPU memory, and measures how much that slows it down. It is the LRU baseline for [`moe-directed-indepedent-study`](https://github.com/legendarychristian/moe-directed-indepedent-study) (MRS cache + expert-map prefetch).
+
+**Result.** On the study's workload (first 100 prompts of `robust_eval_200_v1.jsonl`, 64 tokens, 128 GPU experts, RTX 3090), this baseline takes **4.44 s per prompt**. The original study system took 13.53 s; after the optimizations recorded in the study's [`docs/optimization_log.md`](https://github.com/legendarychristian/moe-directed-indepedent-study/blob/perf-optimizations/docs/optimization_log.md), the final study system takes **2.55 s (1.74× as fast as this baseline)**. The full table is in `results/speed_table_100.txt`.
+
+**Setup.** Clone this repo next to the study repo (the scripts use `../moe-directed-indepedent-study` for its prompts and results) and use the same environment: `pip install -r requirements.txt` (torch 2.15, transformers 5.23). Download the model once; the code loads it with `local_files_only=True`.
+
+| Part | What it covers |
+|---|---|
+| 1–3 | The offloading system, its own benchmark harness, and the first characterization (base model) |
+| 4 | Evaluation against the study system on the study's exact workload |
+| 5 | Speed table, dashboard export, and replication checks |
 
 ---
 
@@ -48,6 +58,7 @@ To try a new policy (LFU, MRS, and so on), you write a new policy class. Nothing
 
 | File | What it does |
 |---|---|
+| `config.py` | The model id and loaders, shared by every script |
 | `expert_cache.py` | The cache and the LRU policy |
 | `offload.py` | `OffloadedExperts`, which replaces the model's experts module |
 
@@ -116,7 +127,7 @@ The harness prints a table and saves the raw numbers to `results/run_<timestamp>
 
 **Objective:** get a real MoE model running with expert offloading, and build the instrumentation needed to evaluate any future policy.
 
-All numbers below come from one run on an NVIDIA A10 (24 GB, PCIe Gen4): 8 prompts × 128 tokens. Raw data: `results/run_20261007_031307.csv`.
+All numbers below come from one run on an NVIDIA A10 (24 GB, PCIe Gen4): 8 prompts × 128 tokens, on the **base model** `OLMoE-1B-7B-0924`, before the switch to the Instruct model. That run's raw CSV is no longer in the repo; rerun `python3 harness.py` to reproduce this part on the current model.
 
 ### Deliverable 1: A working baseline ✅
 
@@ -187,7 +198,7 @@ The hit rate falls slowly at first, then quickly once the cache drops below 32 s
 
 ## Part 4: Evaluation against moe-directed-indepedent-study
 
-The baseline now runs the **same model as the study**, `allenai/OLMoE-1B-7B-0924-Instruct` (set once in `config.py`). The Part 3 numbers above were measured on the base model `OLMoE-1B-7B-0924` on an A10. `reference_tokens.json` is from that model too, so `bench.py`/`harness.py` refuse to use it. Move it aside and rerun `bench.py` to regenerate it.
+The baseline now runs the **same model as the study**, `allenai/OLMoE-1B-7B-0924-Instruct` (set once in `config.py`). The Part 3 numbers above were measured on the base model `OLMoE-1B-7B-0924` on an A10. `reference_tokens.json` has been regenerated with `bench.py` for the Instruct model (99.41% replay agreement), so `harness.py` runs on the current model.
 
 ### What is matched
 
@@ -231,3 +242,40 @@ python3 compare.py \
 ```
 
 `--slots-per-layer 8 16 32` sweeps other baseline budgets into the same CSV. The default derives it from the study's cache size. `--limit N` runs a quick smoke test.
+
+---
+
+## Part 5: Speed table, dashboard, and replication
+
+**Speed table.** `speed_table.py` reads the baseline CSV and any of the study's timing-run folders (`benchmark_persistent.py` output) and prints TTFT, decode rate, total time and speedups on the same prompts. The command for every row in `results/speed_table_100.txt` is at the end of the study's `docs/optimization_log.md`. A short example:
+
+```bash
+S=../moe-directed-indepedent-study/results
+python3 speed_table.py --prompts 100 --baseline results/vs_study_c128_t64/profile_runs.csv \
+  --run "#1 gpu6, old loop=$S/final_gpu6_nn_c128_t64_v1" \
+  --run "#8b misscpu 34%, no prefetch=$S/final_misscpu_s0.34_nn_c128_t64_v2@off" \
+  --reference "#1 gpu6, old loop, no prefetch"
+```
+
+**Dashboard.** `export_dashboard_data.py --prompts 100` writes `results/dashboard/speed.json` and `breakdown.json` from the same folders. `results/dashboard/` also holds the dashboard page (`index.html`) and its static datasets (`iterations.json`, `axes.json`).
+
+**Replication check.** The baseline is deterministic in its cache counters, because it replays the study's tokens. A two-prompt rerun reproduces the stored hits, misses, loads, evictions, bytes moved and agreement exactly:
+
+```bash
+PY=../moe-directed-indepedent-study/.venv/bin/python
+$PY eval_vs_study.py --limit 2 --output-dir /tmp/base_repro \
+    --study-csv ../moe-directed-indepedent-study/results/final_gpu6_nn_c128_t64_profiled_v1/profile_runs.csv \
+    --manifest  ../moe-directed-indepedent-study/data/prompts/robust_eval_200_v1.jsonl
+```
+
+Compare `/tmp/base_repro/profile_runs.csv` with `results/vs_study_c128_t64/profile_runs.csv`. Timings vary by a few percent between runs.
+
+| File | What it does |
+|---|---|
+| `eval_vs_study.py` | The baseline on the study's workload, in the study's CSV schema (Part 4) |
+| `compare.py` | Metric-by-metric comparison with a study profiled run (Part 4) |
+| `speed_table.py` | End-to-end speed table across configurations |
+| `export_dashboard_data.py` | Dashboard datasets |
+| `results/vs_study_c128_t64/` | Baseline results on all 200 prompts, plus `comparison.md`/`.csv` against the original study system |
+| `results/speed_table_100.txt` | The final 100-prompt speed table |
+
