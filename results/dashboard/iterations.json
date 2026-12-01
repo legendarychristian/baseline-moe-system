@@ -1,0 +1,74 @@
+{
+ "rows": [
+  {
+   "iteration": "#0",
+   "change": "Baseline: 16 per-layer LRU caches x 8 slots, all experts on GPU, grouped by expert, no prefetch",
+   "axis": "-",
+   "cache_decisions": "-",
+   "code": "baseline-moe-system/offload.py, eval_vs_study.py"
+  },
+  {
+   "iteration": "#1",
+   "change": "Original study system: shared 128-expert MRS cache, gpu6 (ranks 6-7 on CPU), per-token loop, top-1 expert-map prefetch",
+   "axis": "-",
+   "cache_decisions": "-",
+   "code": "src/moe_hybrid (original executor.py)"
+  },
+  {
+   "iteration": "#2",
+   "change": "Grouped executor: one cache lookup and one matmul per (expert, device) per layer instead of per (token, expert)",
+   "axis": "B. Executor overhead",
+   "cache_decisions": "Same policy; prefill accesses happen in a different order. Hit rate still counted per (token, expert) access",
+   "code": "executor.py, cache.demand(accesses=)"
+  },
+  {
+   "iteration": "#3",
+   "change": "gpu8: all 8 routed experts on GPU, no CPU expert math or activation round trips",
+   "axis": "A. Placement",
+   "cache_decisions": "Yes, intended (more experts go through the cache)",
+   "code": "scheduler.py"
+  },
+  {
+   "iteration": "#4",
+   "change": "Host-overhead fixes: one GPU-to-CPU copy per layer instead of two, vectorized float64 MRS update, predictor search on GPU",
+   "axis": "C. Host control overhead",
+   "cache_decisions": "No. Bit-identical MRS priorities, 0/3000 victim changes, 0/3600 top-1 prediction changes; GPU check before the run",
+   "code": "runtime.py, cache.py, predictor.py"
+  },
+  {
+   "iteration": "#5",
+   "change": "Top-8 prefetch: prefetch the 8 highest experts of the nearest-neighbour expert map",
+   "axis": "E. Prefetch coverage",
+   "cache_decisions": "Yes, with prefetch on (intended)",
+   "code": "predictor.predict_topk, --prefetch-topk 8"
+  },
+  {
+   "iteration": "#6",
+   "change": "Pinned experts: pin CPU expert weights once and copy them to the GPU directly, no staging buffers",
+   "axis": "D. Transfer path",
+   "cache_decisions": "No (checked on GPU before the run)",
+   "code": "model.py, cache.py, --pin-experts"
+  },
+  {
+   "iteration": "#7",
+   "change": "Prefetch ordering + guard: enqueue prefetches after the layer's demand loads; skip a prefetch whose victim has a higher MRS score. No speedup (10-prompt screen): decode is PCIe-bound, leaving ~1 ms per layer to overlap",
+   "axis": "E. Prefetch coverage / G. Overlap",
+   "cache_decisions": "Deferral: no (checked). Guard: yes, prefetch on only",
+   "code": "cache.py, executor.py, --defer-prefetch, --prefetch-guard"
+  },
+  {
+   "iteration": "#8a",
+   "change": "One non-blocking index upload per layer instead of a blocking upload per expert group (the host had waited for the GPU between experts)",
+   "axis": "B. Executor overhead",
+   "cache_decisions": "No (checked on GPU before the run)",
+   "code": "executor.py"
+  },
+  {
+   "iteration": "#8b",
+   "change": "misscpu: in decode, uncached experts run on the CPU in bf16 (0.22 ms vs 0.47 ms to copy); the top 34% of misses by MRS score are still loaded and cached. Teacher-forced top-1 agreement 99.1%; all flips at exact bf16 ties",
+   "axis": "A. Placement / D. Transfer path",
+   "cache_decisions": "Yes, intended (fewer loads)",
+   "code": "scheduler.py, executor.py, MOE_SCHEDULER=misscpu"
+  }
+ ]
+}

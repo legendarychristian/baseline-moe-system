@@ -1,0 +1,96 @@
+group,metric,system,n,mean,median,p10,p90,study_better
+Inference speed,Decode throughput (tok/s),baseline LRU 8/layer (128 total),200,15.900474441524436,15.984122477078486,14.978110988041735,16.674269469817503,
+Inference speed,Decode throughput (tok/s),study nn c128 prefetch=off,200,5.300212286423815,5.373577110661723,5.103577225076475,5.55894604585929,
+Inference speed,Decode throughput (tok/s),study nn c128 prefetch=on,200,4.838143237423198,4.929297717870115,4.636513021033222,5.0920792666212185,
+Inference speed,End-to-end throughput (tok/s),baseline LRU 8/layer (128 total),200,14.437398199495908,14.506920360483146,13.632159669502066,15.104402883759223,
+Inference speed,End-to-end throughput (tok/s),study nn c128 prefetch=off,200,3.981918181929091,4.045468172023663,3.814020629951013,4.165895837335295,
+Inference speed,End-to-end throughput (tok/s),study nn c128 prefetch=on,200,3.7230672785827568,3.7888461067429904,3.605109932248054,3.8945601089743995,
+Inference speed,Time to first token (ms),baseline LRU 8/layer (128 total),200,470.47399218019564,467.33120147837326,449.942558206385,494.542187161278,
+Inference speed,Time to first token (ms),study nn c128 prefetch=off,200,4216.7047340584395,4102.925827493891,3822.0886743074516,4575.883762090234,
+Inference speed,Time to first token (ms),study nn c128 prefetch=on,200,4197.918879598728,4106.323883999721,3779.5394363085506,4514.243411808275,
+Inference speed,Time per output token (ms),baseline LRU 8/layer (128 total),200,63.005294919888016,62.56208415069277,59.97269519998337,66.76410399968661,
+Inference speed,Time per output token (ms),study nn c128 prefetch=off,200,190.29663371246045,186.09577861114678,179.89022631904052,195.94128079844512,
+Inference speed,Time per output token (ms),study nn c128 prefetch=on,200,209.01123495166843,202.86865934931916,196.38343197797124,215.6793295299091,
+Inference speed,Total generation time (s),baseline LRU 8/layer (128 total),200,4.439807572133141,4.411687781015644,4.237175777408993,4.694781788176624,
+Inference speed,Total generation time (s),study nn c128 prefetch=off,200,16.2058428281745,15.820171452505747,15.36284381079895,16.780192575091498,
+Inference speed,Total generation time (s),study nn c128 prefetch=on,200,17.366078593609274,16.891687980503775,16.433178619714454,17.752579633082497,
+Cache,Hit rate (per token-expert access),baseline LRU 8/layer (128 total),200,0.4150043349077317,0.41302630373717636,0.38644568322302697,0.44755434782608694,
+Cache,Hit rate (per token-expert access),study nn c128 prefetch=off,200,0.4385071047599118,0.43685560840143,0.4004474431818182,0.47366137598814234,
+Cache,Hit rate (per token-expert access),study nn c128 prefetch=on,200,0.4460055686761825,0.44613282522808734,0.404617656449553,0.4816097455533597,
+Cache,Expert loads (count),baseline LRU 8/layer (128 total),200,6745.845,6753.0,6435.9,7036.5,
+Cache,Expert loads (count),study nn c128 prefetch=off,200,4857.09,4837.5,4564.6,5197.3,
+Cache,Expert loads (count),study nn c128 prefetch=on,200,4861.9,4841.5,4567.8,5197.4,
+Cache,Evictions (count),baseline LRU 8/layer (128 total),200,6617.845,6625.0,6307.9,6908.5,
+Cache,Evictions (count),study nn c128 prefetch=off,200,4729.09,4709.5,4436.6,5069.3,
+Cache,Evictions (count),study nn c128 prefetch=on,200,4733.9,4713.5,4439.8,5069.4,
+I/O overhead,Expert weights moved CPU->GPU (GB),baseline LRU 8/layer (128 total),200,84.88237400064,84.972404736,80.98236334079999,88.539660288,
+I/O overhead,Expert weights moved CPU->GPU (GB),study nn c128 prefetch=off,200,61.11633604608,60.8698368,57.435960115200004,65.3971685376,
+I/O overhead,Expert weights moved CPU->GPU (GB),study nn c128 prefetch=on,200,61.1768598528,60.920168448,57.4762254336,65.3984268288,
+I/O overhead,Expert bytes per generated token (MB),baseline LRU 8/layer (128 total),200,1326.28709376,1327.693824,1265.3494272,1383.432192,
+I/O overhead,Expert bytes per generated token (MB),study nn c128 prefetch=off,200,954.94275072,951.0912000000001,897.4368768,1021.8307583999999,
+I/O overhead,Expert bytes per generated token (MB),study nn c128 prefetch=on,200,955.8884352,951.877632,898.0660224,1021.8504191999999,
+I/O overhead,Expert copy time on GPU (ms),baseline LRU 8/layer (128 total),200,3217.5014148178698,3222.2416177242994,3073.159169113636,3355.3179132670166,
+I/O overhead,Expert copy time on GPU (ms),study nn c128 prefetch=off,200,2361.1543794946374,2355.392304301262,2216.641888320446,2537.5900184690954,
+I/O overhead,Expert copy time on GPU (ms),study nn c128 prefetch=on,200,2366.5207585279645,2352.875600859523,2226.4363169580697,2535.51146954,
+I/O overhead,Exposed expert-load stall (ms),baseline LRU 8/layer (128 total),200,3217.5014148178698,3222.2416177242994,3073.159169113636,3355.3179132670166,
+I/O overhead,Exposed expert-load stall (ms),study nn c128 prefetch=off,200,2178.337809628227,2169.6636318082456,2037.3581123270328,2328.0764412448043,
+I/O overhead,Exposed expert-load stall (ms),study nn c128 prefetch=on,200,2144.6587911391634,2135.5964470786275,2001.028156927973,2300.477922918461,
+I/O overhead,Pinned staging copies (ms),baseline LRU 8/layer (128 total),200,0.0,0.0,0.0,0.0,
+I/O overhead,Pinned staging copies (ms),study nn c128 prefetch=off,200,2676.4759342063917,2562.5653014867567,2372.8604103525868,2856.7772711103316,
+I/O overhead,Pinned staging copies (ms),study nn c128 prefetch=on,200,2510.828340541484,2370.787514082622,2183.9486158743966,2688.5849036974832,
+I/O overhead,Activation transfer calls (ms),baseline LRU 8/layer (128 total),200,0.0,0.0,0.0,0.0,
+I/O overhead,Activation transfer calls (ms),study nn c128 prefetch=off,200,93.63814763637492,88.8868608744815,83.5330979723949,97.30674124439247,
+I/O overhead,Activation transfer calls (ms),study nn c128 prefetch=on,200,98.1312836521829,92.35741503653117,86.56820921169128,103.87434952426702,
+I/O overhead,Total I/O overhead (ms),baseline LRU 8/layer (128 total),200,3217.5014148178698,3222.2416177242994,3073.159169113636,3355.3179132670166,
+I/O overhead,Total I/O overhead (ms),study nn c128 prefetch=off,200,4948.451891470994,4837.6318551310105,4496.9646349726945,5296.75708915398,
+I/O overhead,Total I/O overhead (ms),study nn c128 prefetch=on,200,4753.61841533283,4634.005345319514,4297.702968355664,5040.016229913803,
+I/O overhead,I/O overhead share of generation (%),baseline LRU 8/layer (128 total),200,72.50949740782221,73.14549031283522,69.47444676719577,74.33329472740127,
+I/O overhead,I/O overhead share of generation (%),study nn c128 prefetch=off,200,30.531560992026417,30.47288668015181,28.718370016939094,32.4355427129225,
+I/O overhead,I/O overhead share of generation (%),study nn c128 prefetch=on,200,27.340803305404613,27.289648241277533,25.86897603125955,28.90890128736789,
+Memory,GPU peak allocated (GiB),baseline LRU 8/layer (128 total),200,2.407104148864746,2.407088279724121,2.406844139099121,2.407332420349121,
+Memory,GPU peak allocated (GiB),study nn c128 prefetch=off,200,2.4108873558044435,2.410871982574463,2.410627841949463,2.411116123199463,
+Memory,GPU peak allocated (GiB),study nn c128 prefetch=on,200,2.4108873558044435,2.410871982574463,2.410627841949463,2.411116123199463,
+Memory,GPU peak reserved (GiB),baseline LRU 8/layer (128 total),200,12.91015625,12.91015625,12.91015625,12.91015625,
+Memory,GPU peak reserved (GiB),study nn c128 prefetch=off,200,15.93359375,15.93359375,15.93359375,15.93359375,
+Memory,GPU peak reserved (GiB),study nn c128 prefetch=on,200,15.93359375,15.93359375,15.93359375,15.93359375,
+Memory,"CPU RSS peak, sampled (GiB)",baseline LRU 8/layer (128 total),200,13.628502864837646,13.62875747680664,13.628021240234375,13.62875747680664,
+Memory,"CPU RSS peak, sampled (GiB)",study nn c128 prefetch=off,200,15.636098899841308,15.636138916015625,15.636054992675781,15.636310577392578,
+Memory,"CPU RSS peak, sampled (GiB)",study nn c128 prefetch=on,200,15.6360910987854,15.636138916015625,15.636054992675781,15.636182403564453,
+head-to-head,Decode throughput (tok/s),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.3355595729530269,,,0
+head-to-head,End-to-end throughput (tok/s),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.2786981078352352,,,0
+head-to-head,Time to first token (ms),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,8.804242988955007,,,0
+head-to-head,Time per output token (ms),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,2.9800967730753665,,,0
+head-to-head,Total generation time (s),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,3.588111913809398,,,0
+head-to-head,Hit rate (per token-expert access),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,1.0554235789803386,,,188
+head-to-head,Expert loads (count),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.7200512464066486,,,200
+head-to-head,Evictions (count),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.7145824299876777,,,200
+head-to-head,Expert weights moved CPU->GPU (GB),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.7200512464066485,,,200
+head-to-head,Expert bytes per generated token (MB),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.7200512464066486,,,200
+head-to-head,Expert copy time on GPU (ms),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.7316275725364257,,,200
+head-to-head,Exposed expert-load stall (ms),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.6772765153289899,,,200
+head-to-head,Pinned staging copies (ms),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,,,,0
+head-to-head,Activation transfer calls (ms),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,,,,0
+head-to-head,Total I/O overhead (ms),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,1.5024492170736443,,,0
+head-to-head,I/O overhead share of generation (%),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,0.418246213596823,,,200
+head-to-head,GPU peak allocated (GiB),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,1.0015719003254735,,,0
+head-to-head,GPU peak reserved (GiB),study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,1.2341906202723147,,,0
+head-to-head,"CPU RSS peak, sampled (GiB)",study nn c128 prefetch=off vs baseline LRU 8/layer (128 total),200,,1.1473027762266437,,,0
+head-to-head,Decode throughput (tok/s),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.3080615369378498,,,0
+head-to-head,End-to-end throughput (tok/s),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.26102385962364094,,,0
+head-to-head,Time to first token (ms),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,8.75475588515158,,,0
+head-to-head,Time per output token (ms),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,3.2461052220764914,,,0
+head-to-head,Total generation time (s),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,3.831067440012303,,,0
+head-to-head,Hit rate (per token-expert access),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,1.0758097676269878,,,194
+head-to-head,Expert loads (count),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.7207013267918627,,,200
+head-to-head,Evictions (count),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.7153421136481128,,,200
+head-to-head,Expert weights moved CPU->GPU (GB),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.7207013267918627,,,200
+head-to-head,Expert bytes per generated token (MB),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.7207013267918627,,,200
+head-to-head,Expert copy time on GPU (ms),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.7337323115748594,,,200
+head-to-head,Exposed expert-load stall (ms),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.665820113955242,,,200
+head-to-head,Pinned staging copies (ms),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,,,,0
+head-to-head,Activation transfer calls (ms),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,,,,0
+head-to-head,Total I/O overhead (ms),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,1.4270494032075312,,,0
+head-to-head,I/O overhead share of generation (%),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,0.37642273529654524,,,200
+head-to-head,GPU peak allocated (GiB),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,1.0015719003254735,,,0
+head-to-head,GPU peak reserved (GiB),study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,1.2341906202723147,,,0
+head-to-head,"CPU RSS peak, sampled (GiB)",study nn c128 prefetch=on vs baseline LRU 8/layer (128 total),200,,1.1473027762266437,,,0

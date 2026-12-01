@@ -1,8 +1,0 @@
-config,gpu_peak_gib,decode_tok_per_s,decode_hit_rate_pct,decode_gb_moved,decode_transfer_share_pct,prefill_transfer_share_pct,agreement
-GPU-resident,12.95,30.21,,0.0,0.0,0.0,1.0
-"ours, preloaded",12.94,17.83,100.0,0.0,0.0,0.0,0.9902
-0 slots/layer,0.97,7.93,0.0,1636.38,52.66,60.65,0.9902
-8 slots/layer,2.44,9.54,28.89,1163.58,44.33,60.64,0.9902
-16 slots/layer,3.95,11.29,52.38,779.3,35.15,60.7,0.9902
-32 slots/layer,6.94,14.59,81.35,305.24,17.8,60.73,0.9902
-64 slots/layer,12.94,17.74,98.78,19.94,1.42,60.76,0.9902
